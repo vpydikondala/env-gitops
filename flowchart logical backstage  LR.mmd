@@ -1,0 +1,41 @@
+flowchart LR
+  Dev[Developer Browser] -->|HTTPS| NGINX[NGINX Ingress Controller<br/>+ TLS termination]
+  NGINX -->|/| BSUI[Backstage UI]
+  NGINX -->|/api| BSB[Backstage Backend]
+  NGINX -->|/| ARGOUI[Argo CD Server UI/API]
+
+  subgraph Azure
+    ACR[Azure Container Registry]
+    BLOB[Azure Blob Storage<br/>TechDocs static sites]
+    PG[Azure Database for PostgreSQL]
+    KV[Azure Key Vault]
+  end
+
+  subgraph GitHub
+    SVCREPO[Service Repos<br/>code + helm + docs + catalog-info.yaml]
+    GITOPS[env-gitops repo<br/>env values + Argo Applications]
+    GHA[GitHub Actions]
+  end
+
+  subgraph AKS["AKS Cluster (2 nodes)"]
+    direction TB
+    NSPLAT[Namespace: platform<br/>Backstage]
+    NSARGO[Namespace: argocd<br/>Argo CD]
+    NSAPPS[Namespaces: apps-dev / apps-prod<br/>User services]
+  end
+
+  BSB --> PG
+  BSB --> BLOB
+  BSB --> KV
+  BSB -->|reads catalog descriptors| SVCREPO
+  BSB -->|shows deploy status| ARGOUI
+
+  GHA -->|build/push image| ACR
+  GHA -->|publish TechDocs| BLOB
+  GHA -->|PR update env values| GITOPS
+
+  ARGOUI -->|watches & syncs| GITOPS
+  ARGOUI -->|pull chart from| SVCREPO
+  ARGOUI -->|deploys workloads| NSAPPS
+
+  NSAPPS -->|pull images| ACR
