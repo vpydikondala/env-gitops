@@ -6,7 +6,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/<ORG>/env-gitops.git
+    repoURL: https://github.com/vpydikondala/env-gitops.git
     targetRevision: main
     path: argocd/apps
   destination:
